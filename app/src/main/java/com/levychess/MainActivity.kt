@@ -1,8 +1,10 @@
 package com.levychess
 
 import android.os.Bundle
+import android.graphics.BitmapFactory
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -16,6 +18,8 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -155,10 +159,7 @@ private fun LevyChessApp() {
                         shape = RoundedCornerShape(18.dp)
                     ) {
                         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                if (secret && bot.name == "Levy") "🧔🏻" else if (secret && bot.name == "Mittens") "😼" else bot.avatar,
-                                fontSize = 30.sp
-                            )
+                            BotAvatar(bot = bot, secret = secret)
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(if (secret) "${bot.name} · SECRET AVATAR" else bot.name, fontWeight = FontWeight.Bold, fontSize = 17.sp)
@@ -305,4 +306,24 @@ private fun pieceValue(piece: Piece): Int = when {
     piece.toString().contains("BISHOP") || piece.toString().contains("KNIGHT") -> 3
     piece.toString().contains("PAWN") -> 1
     else -> 0
+}
+
+@Composable
+private fun BotAvatar(bot: Bot, secret: Boolean) {
+    val context = LocalContext.current
+    val asset = when {
+        secret && bot.name == "Levy" -> "avatars/levy_secret.webp"
+        secret && bot.name == "Mittens" -> "avatars/mittens_secret.webp"
+        else -> null
+    }
+    val bitmap = remember(asset) {
+        asset?.let { path ->
+            runCatching { context.assets.open(path).use { BitmapFactory.decodeStream(it).asImageBitmap() } }.getOrNull()
+        }
+    }
+    if (bitmap != null) {
+        Image(bitmap = bitmap, contentDescription = bot.name + " secret avatar", modifier = Modifier.size(54.dp), contentScale = ContentScale.Crop)
+    } else {
+        Text(bot.avatar, fontSize = 30.sp)
+    }
 }
