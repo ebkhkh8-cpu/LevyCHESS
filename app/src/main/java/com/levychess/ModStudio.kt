@@ -51,14 +51,24 @@ object ModStore {
         PieceSet.fromJson(JSONObject(context.getSharedPreferences(PREFS, 0).getString("piece_set", "{}")))
     }.getOrDefault(PieceSet())
     fun saveMode(context: Context, mode: CustomMode) {
-        val json = JSONObject().put("name", mode.name).put("fen", mode.fen).put("skill", mode.skill)
-        context.getSharedPreferences(PREFS, 0).edit().putString("game_mode", json.toString()).apply()
+        val prefs = context.getSharedPreferences(PREFS, 0)
+        val modes = loadModes(context).filterNot { it.name.equals(mode.name, true) }.toMutableList()
+        modes.add(mode)
+        val array = org.json.JSONArray()
+        modes.forEach { array.put(JSONObject().put("name", it.name).put("fen", it.fen).put("skill", it.skill)) }
+        prefs.edit().putString("game_modes", array.toString()).apply()
     }
-    fun loadMode(context: Context): CustomMode? = runCatching {
-        val raw = context.getSharedPreferences(PREFS, 0).getString("game_mode", null) ?: return null
-        val o = JSONObject(raw)
-        CustomMode(o.optString("name", "Custom mode"), o.optString("fen", Board().fen), o.optInt("skill", 10).coerceIn(0, 20))
-    }.getOrNull()
+    fun loadModes(context: Context): List<CustomMode> = runCatching {
+        val prefs = context.getSharedPreferences(PREFS, 0)
+        val raw = prefs.getString("game_modes", null)
+            ?: prefs.getString("game_mode", null)?.let { "[$it]" }
+            ?: return emptyList()
+        val array = org.json.JSONArray(raw)
+        (0 until array.length()).map { index ->
+            val o = array.getJSONObject(index)
+            CustomMode(o.optString("name", "Custom mode"), o.optString("fen", Board().fen), o.optInt("skill", 10).coerceIn(0, 20))
+        }
+    }.getOrDefault(emptyList())
 }
 
 @Composable
@@ -77,7 +87,7 @@ fun ModStudio(onPieceSetChanged: (PieceSet) -> Unit, onStartMode: (CustomMode) -
     var skill by remember { mutableFloatStateOf(10f) }
     var importText by remember { mutableStateOf("") }
     var active by remember { mutableStateOf(pieceSet.enabled) }
-    var savedMode by remember { mutableStateOf(ModStore.loadMode(context)) }
+    var savedModes by remember { mutableStateOf(ModStore.loadModes(context)) }
 
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("MOD WORKSHOP", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium)
@@ -106,7 +116,7 @@ fun ModStudio(onPieceSetChanged: (PieceSet) -> Unit, onStartMode: (CustomMode) -
         Text("CUSTOM GAME MODE", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium)
         OutlinedTextField(modeName, { modeName = it }, label = { Text("Mode name") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
         OutlinedTextField(modeFen, { modeFen = it }, label = { Text("Starting position (FEN)") }, modifier = Modifier.fillMaxWidth(), minLines = 2)
-        Text("Bot strength: \${skill.toInt()} / 20")
+        Text("Bot strength: ${skill.toInt()} / 20")
         Slider(value = skill, onValueChange = { skill = it }, valueRange = 0f..20f, steps = 19)
         Button(onClick = {
             try {
@@ -114,16 +124,16 @@ fun ModStudio(onPieceSetChanged: (PieceSet) -> Unit, onStartMode: (CustomMode) -
                 board.loadFromFen(modeFen.trim())
                 val mode = CustomMode(modeName.ifBlank { "Custom mode" }, board.fen, skill.toInt())
                 ModStore.saveMode(context, mode)
-                savedMode = mode
+                savedModes = ModStore.loadModes(context)
                 Toast.makeText(context, "Mode saved", Toast.LENGTH_SHORT).show()
                 onStartMode(mode)
             } catch (_: Exception) {
                 Toast.makeText(context, "Invalid FEN. Check the starting position.", Toast.LENGTH_LONG).show()
             }
         }, modifier = Modifier.fillMaxWidth()) { Text("SAVE & START CUSTOM MODE") }
-        savedMode?.let { saved ->
+        savedModes.forEach { saved ->
             OutlinedButton(onClick = { onStartMode(saved) }, modifier = Modifier.fillMaxWidth()) {
-                Text("LOAD SAVED MODE: \${saved.name}")
+                Text("LOAD MODE: " + saved.name + " · skill " + saved.skill + "/20")
             }
         }
 
