@@ -99,9 +99,11 @@ class MainActivity:ComponentActivity(){
   scope.launch{
    val skill=customSkill.takeIf{it>=0}?:when(selectedBot.name){"Magnus"->18;"Hikaru"->19;"Levy"->11;"LARPER"->1;"Vitti Elian"->8;"Mittens"->20;else->((chipElo-100f)/145f).toInt().coerceIn(0,20)}
    val book=if(selectedBot.name=="Magnus")MagnusBook.moveFor(context,next.fen)else null
-   val best=book?:engine.bestMove(next.fen,skill,if(selectedBot.name=="LARPER")4 else 11)
-   val fresh=Board().apply{loadFromFen(fen)}
-   val reply=best?.let{token->fresh.legalMoves().firstOrNull{uci(it)==token}}?:fresh.legalMoves().firstOrNull()
+   val depth=when{selectedBot.name=="LARPER"->8;selectedBot.name=="CHIP"&&chipElo>=2800f->24;skill>=18->20;else->16}
+   val best=book?:engine.bestMove(next.fen,skill,depth)
+   val fresh=Board().apply{loadFromFen(next.fen)}
+   val reply=best?.let{token->fresh.legalMoves().firstOrNull{uci(it)==token}}
+   if(reply==null){status="Engine unavailable — no random move was played";opponentLine="Stockfish could not return a legal move. Please check the engine files in this build.";return@launch}
    if(reply!=null){
     val botSan=uci(reply)
     val botNext=Board().apply{loadFromFen(fresh.fen)};botNext.doMove(reply,true);fen=botNext.fen
