@@ -77,7 +77,7 @@ fun ModStudio(onPieceSetChanged: (PieceSet) -> Unit, onStartMode: (CustomMode) -
     var skill by remember { mutableFloatStateOf(10f) }
     var importText by remember { mutableStateOf("") }
     var active by remember { mutableStateOf(pieceSet.enabled) }
-    val savedMode = remember { ModStore.loadMode(context) }
+    var savedMode by remember { mutableStateOf(ModStore.loadMode(context)) }
 
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("MOD WORKSHOP", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium)
@@ -114,6 +114,7 @@ fun ModStudio(onPieceSetChanged: (PieceSet) -> Unit, onStartMode: (CustomMode) -
                 board.loadFromFen(modeFen.trim())
                 val mode = CustomMode(modeName.ifBlank { "Custom mode" }, board.fen, skill.toInt())
                 ModStore.saveMode(context, mode)
+                savedMode = mode
                 Toast.makeText(context, "Mode saved", Toast.LENGTH_SHORT).show()
                 onStartMode(mode)
             } catch (_: Exception) {
