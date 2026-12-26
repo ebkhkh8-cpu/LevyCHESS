@@ -69,6 +69,7 @@ private fun LevyChessApp() {
     var highlightMoves by remember { mutableStateOf(true) }
     var flipBoard by remember { mutableStateOf(false) }
     var pieceSet by remember { mutableStateOf(ModStore.loadSet(context)) }
+    var customSkill by remember { mutableIntStateOf(-1) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val engine = remember { StockfishEngine(context) }
@@ -96,7 +97,7 @@ private fun LevyChessApp() {
                 status = if (current.isMated) "Checkmate! You win." else "Game over — draw."
                 return@launch
             }
-            val skill = when (selected.name) {
+            val skill = if (customSkill >= 0) customSkill else when (selected.name) {
                 "Magnus" -> 18
                 "Hikaru" -> 20
                 "Levy" -> 11
@@ -224,6 +225,7 @@ private fun LevyChessApp() {
                                     onPieceSetChanged = { pieceSet = it },
                                     onStartMode = { mode ->
                                         chipElo = (100f + mode.skill * 145f).coerceIn(100f, 3000f)
+                                        customSkill = mode.skill
                                         fen = mode.fen
                                         picked = null
                                         gameStarted = true
