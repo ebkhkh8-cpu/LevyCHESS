@@ -22,6 +22,28 @@ jobs:
           gradle-version: '8.9'
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+      - name: Download official Stockfish 19 Android engine
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p app/src/main/assets/engine
+          curl -fL --retry 3 \
+            https://github.com/official-stockfish/Stockfish/releases/download/sf_19/stockfish-android-arm64-universal.tar.gz \
+            -o /tmp/stockfish-android.tar.gz
+          mkdir -p /tmp/stockfish-release
+          tar -xzf /tmp/stockfish-android.tar.gz -C /tmp/stockfish-release
+          ENGINE="$(find /tmp/stockfish-release -type f -name 'stockfish-android-armv8' -print -quit)"
+          if [ -z "$ENGINE" ]; then
+            echo "Stockfish Android ARM64 executable not found in official archive"
+            find /tmp/stockfish-release -maxdepth 3 -type f
+            exit 1
+          fi
+          cp "$ENGINE" app/src/main/assets/engine/stockfish
+          chmod 755 app/src/main/assets/engine/stockfish
+          find /tmp/stockfish-release -type f -name '*.nnue' -exec cp {} app/src/main/assets/engine/ \;
+          test -s app/src/main/assets/engine/stockfish
+          echo "Bundled Stockfish executable and NNUE networks:"
+          ls -lh app/src/main/assets/engine
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
       - name: Upload APK
