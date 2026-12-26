@@ -3,6 +3,7 @@ package com.levychess
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -12,10 +13,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.animation.core.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -70,7 +73,7 @@ class MainActivity:ComponentActivity(){
  var showChat by remember{mutableStateOf(true)}
  var levyTapCount by remember{mutableIntStateOf(0)}
  var evilLevy by remember{mutableStateOf(false)}
- var hiddenElephants by remember{mutableStateOf(false)}
+ var evilMittens by remember{mutableStateOf(false)}
  val board=remember(fen){Board().apply{loadFromFen(fen)}}
  val legalMoves=remember(fen){board.legalMoves()}
  val gameOver=board.isMated||board.isStaleMate||board.isDraw
@@ -122,7 +125,7 @@ class MainActivity:ComponentActivity(){
     Screen.HOME->HomeScreen({screen=Screen.MODE},{screen=Screen.MODS})
     Screen.MODE->ModeScreen({mode=GameMode.BOT;screen=Screen.BOTS},{startGame(GameMode.LOCAL)},{screen=Screen.HOME})
     Screen.BOTS->BotSelectScreen(selectedBot,chipElo,{chipElo=it},{selectedBot=it},{startGame(GameMode.BOT)},{screen=Screen.MODE})
-    Screen.GAME->GameScreen(board,legalMoves,picked,{picked=it},{play(it)},selectedBot,mode,whiteBottom,{whiteBottom=!whiteBottom},status,opponentLine,lastMoveLabel,pieceSet,gameOver,{screen=if(mode==GameMode.BOT)Screen.BOTS else Screen.MODE},{startGame()},showChat,{showChat=!showChat},evilLevy,hiddenElephants,{ if(selectedBot.name=="Levy"){levyTapCount++;if(levyTapCount>=10){evilLevy=true;opponentLine="YOU HAVE AWAKENED EVIL LEVY. LASERS ONLINE."}} else if(selectedBot.name=="Mittens"){levyTapCount++;if(levyTapCount>=10)hiddenElephants=true} })
+    Screen.GAME->GameScreen(board,legalMoves,picked,{picked=it},{play(it)},selectedBot,mode,whiteBottom,{whiteBottom=!whiteBottom},status,opponentLine,lastMoveLabel,pieceSet,gameOver,{screen=if(mode==GameMode.BOT)Screen.BOTS else Screen.MODE},{startGame()},showChat,{showChat=!showChat},evilLevy,evilMittens,{ if(selectedBot.name=="Levy"){levyTapCount++;if(levyTapCount>=10){evilLevy=true;opponentLine="EVIL LEVY AWAKENED. EYE LASERS AND ELEPHANT AMBUSH."}} else if(selectedBot.name=="Mittens"){levyTapCount++;if(levyTapCount>=10){evilMittens=true;opponentLine="EVIL MITTENS AWAKENED. EYE LASERS AND ELEPHANT AMBUSH."}} })
     Screen.MODS->ModsScreen({pieceSet=it},{custom->customSkill=custom.skill;fen=custom.fen;mode=GameMode.BOT;screen=Screen.GAME;opponentLine="Custom mode loaded."},{screen=Screen.HOME})
    }
   }
@@ -159,12 +162,11 @@ class MainActivity:ComponentActivity(){
 @Composable private fun PlayerAvatar(url:String?,name:String,modifier:Modifier=Modifier){
  Box(modifier.clip(CircleShape).background(Color(0xFF424943)),contentAlignment=Alignment.Center){if(url!=null)AsyncImage(model=url,contentDescription="$name portrait",modifier=Modifier.fillMaxSize(),contentScale=ContentScale.Crop)else Text(name.take(1).uppercase(),fontSize=27.sp,fontWeight=FontWeight.Black,color=accent)}
 }
-@Composable private fun GameScreen(board:Board,legalMoves:List<com.github.bhlangonijr.chesslib.move.Move>,picked:String?,onPicked:(String?)->Unit,onMove:(com.github.bhlangonijr.chesslib.move.Move)->Unit,bot:Bot,mode:GameMode,whiteBottom:Boolean,onFlip:()->Unit,status:String,opponentLine:String,lastMoveLabel:String,pieceSet:PieceSet,gameOver:Boolean,onBack:()->Unit,onNew:()->Unit,showChat:Boolean,onToggleChat:()->Unit,evilLevy:Boolean,hiddenElephants:Boolean,onSecretTap:()->Unit){
+@Composable private fun GameScreen(board:Board,legalMoves:List<com.github.bhlangonijr.chesslib.move.Move>,picked:String?,onPicked:(String?)->Unit,onMove:(com.github.bhlangonijr.chesslib.move.Move)->Unit,bot:Bot,mode:GameMode,whiteBottom:Boolean,onFlip:()->Unit,status:String,opponentLine:String,lastMoveLabel:String,pieceSet:PieceSet,gameOver:Boolean,onBack:()->Unit,onNew:()->Unit,showChat:Boolean,onToggleChat:()->Unit,evilLevy:Boolean,evilMittens:Boolean,onSecretTap:()->Unit){
  Column(Modifier.fillMaxSize().padding(horizontal=10.dp,vertical=6.dp),verticalArrangement=Arrangement.spacedBy(7.dp)){
   Row(verticalAlignment=Alignment.CenterVertically){TextButton(onClick=onBack){Text("← EXIT")};Spacer(Modifier.weight(1f));Text(if(mode==GameMode.LOCAL)"PASS & PLAY" else "VS "+bot.name.uppercase(),color=accent,fontWeight=FontWeight.Bold,fontSize=12.sp);Spacer(Modifier.weight(1f));TextButton(onClick=onToggleChat){Text(if(showChat)"HIDE CHAT" else "CHAT")}}
-  Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){Box(Modifier.clickable{onSecretTap()}){PlayerAvatar(if(mode==GameMode.BOT&&evilLevy&&bot.name=="Levy")"file:///android_asset/avatars/levy_secret.webp" else if(mode==GameMode.BOT&&hiddenElephants&&bot.name=="Mittens")"file:///android_asset/avatars/mittens_secret.webp" else if(mode==GameMode.BOT)bot.photo else null,if(evilLevy&&bot.name=="Levy")"Evil Levy" else bot.name,Modifier.size(46.dp))};Column(Modifier.weight(1f)){Text(if(mode==GameMode.BOT)bot.name else "Opponent",fontWeight=FontWeight.Bold);Text(if(mode==GameMode.BOT)bot.elo+" · "+bot.title else "Local two-player game",color=Color.LightGray,fontSize=10.sp)};Text("● READY",color=Color(0xFF9BCB75),fontSize=9.sp)}
-  if(evilLevy&&bot.name=="Levy"&&mode==GameMode.BOT) { Text("☠ EVIL LEVY AWAKENED",color=Color(0xFFFF5252),fontWeight=FontWeight.Black,fontSize=13.sp); Text("🔴━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━🔴",color=Color.Red,fontSize=17.sp) }
-  if(hiddenElephants&&mode==GameMode.BOT) { Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){ Text("🐘 HIDDEN ELEPHANT",color=accent,fontWeight=FontWeight.Bold); Text("HIDDEN ELEPHANT 🐘",color=accent,fontWeight=FontWeight.Bold) } }
+  Row(verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(10.dp)){Box(Modifier.clickable{onSecretTap()}){PlayerAvatar(if(mode==GameMode.BOT&&evilLevy&&bot.name=="Levy")"file:///android_asset/avatars/levy_secret.webp" else if(mode==GameMode.BOT&&evilMittens&&bot.name=="Mittens")"file:///android_asset/avatars/mittens_secret.webp" else if(mode==GameMode.BOT)bot.photo else null,if(evilLevy&&bot.name=="Levy")"Evil Levy" else bot.name,Modifier.size(46.dp))};Column(Modifier.weight(1f)){Text(if(mode==GameMode.BOT)bot.name else "Opponent",fontWeight=FontWeight.Bold);Text(if(mode==GameMode.BOT)bot.elo+" · "+bot.title else "Local two-player game",color=Color.LightGray,fontSize=10.sp)};Text("● READY",color=Color(0xFF9BCB75),fontSize=9.sp)}
+  if((evilLevy&&bot.name=="Levy"||evilMittens&&bot.name=="Mittens")&&mode==GameMode.BOT){ Text(if(bot.name=="Levy")"☠ EVIL LEVY AWAKENED" else "☠ EVIL MITTENS AWAKENED",color=Color(0xFFFF5252),fontWeight=FontWeight.Black,fontSize=13.sp); EvilEffects(bot.name) }
   if(showChat)Card(colors=CardDefaults.cardColors(containerColor=surfaceDark),shape=RoundedCornerShape(12.dp)){Row(Modifier.padding(10.dp),verticalAlignment=Alignment.CenterVertically){PlayerAvatar(if(mode==GameMode.BOT)bot.photo else null,bot.name,Modifier.size(34.dp));Spacer(Modifier.width(9.dp));Column{Text(if(mode==GameMode.BOT)bot.name else "Game table",color=accent,fontWeight=FontWeight.Bold,fontSize=11.sp);Text(opponentLine,fontSize=12.sp)}}}
   Row(Modifier.fillMaxWidth(),verticalAlignment=Alignment.CenterVertically){Text(if(board.sideToMove.toString()=="WHITE")"White to move" else "Black to move",fontWeight=FontWeight.Bold,fontSize=13.sp);Spacer(Modifier.weight(1f));Text(status,color=Color.LightGray,fontSize=10.sp,maxLines=1)}
   Column(Modifier.fillMaxWidth().aspectRatio(1f),verticalArrangement=Arrangement.spacedBy(1.dp)){for(displayRow in 0..7){val row=if(whiteBottom)7-displayRow else displayRow;Row(Modifier.weight(1f),horizontalArrangement=Arrangement.spacedBy(1.dp)){for(displayCol in 0..7){val col=if(whiteBottom)displayCol else 7-displayCol;val squareName=""+('a'+col)+(row+1);val square=Square.valueOf(squareName.uppercase());val piece=board.getPiece(square);val selected=picked==squareName;val target=picked!=null&&legalMoves.any{it.from.toString().lowercase()==picked&&it.to.toString().lowercase()==squareName};val whitePiece=piece!=Piece.NONE&&piece.fenSymbol.toString().first().isUpperCase();val glyph=if(piece==Piece.NONE)"" else if(pieceSet.enabled)pieceSet.symbol(piece)else piece.fanSymbol
@@ -177,4 +179,30 @@ class MainActivity:ComponentActivity(){
 }
 @Composable private fun ModsScreen(onPieceSetChanged:(PieceSet)->Unit,onStartMode:(CustomMode)->Unit,onBack:()->Unit){
  Column(Modifier.fillMaxSize().padding(16.dp)){TextButton(onClick=onBack){Text("← BACK")};Text("Mod workshop",fontSize=24.sp,fontWeight=FontWeight.Bold);ModStudio(onPieceSetChanged=onPieceSetChanged,onStartMode=onStartMode)}
+}
+
+
+@Composable private fun EvilEffects(name:String){
+ val transition=rememberInfiniteTransition(label="evil-effects")
+ val pulse by transition.animateFloat(initialValue=0.4f,targetValue=1f,animationSpec=infiniteRepeatable(tween(420),RepeatMode.Reverse),label="laser-pulse")
+ val drift by transition.animateFloat(initialValue=0f,targetValue=1f,animationSpec=infiniteRepeatable(tween(1300,easing=LinearEasing),RepeatMode.Reverse),label="elephant-drift")
+ Column(Modifier.fillMaxWidth().padding(vertical=2.dp),verticalArrangement=Arrangement.spacedBy(3.dp)){
+  Canvas(Modifier.fillMaxWidth().height(34.dp)){
+   val beam=Color(0xFFFF1010).copy(alpha=pulse)
+   val left=androidx.compose.ui.geometry.Offset(2f,size.height*0.28f)
+   val right=androidx.compose.ui.geometry.Offset(2f,size.height*0.72f)
+   val far1=androidx.compose.ui.geometry.Offset(size.width-2f,size.height*0.36f)
+   val far2=androidx.compose.ui.geometry.Offset(size.width-2f,size.height*0.64f)
+   drawLine(beam,left,far1,strokeWidth=8f,cap=StrokeCap.Round)
+   drawLine(Color.White.copy(alpha=pulse),left,far1,strokeWidth=2f,cap=StrokeCap.Round)
+   drawLine(beam,right,far2,strokeWidth=8f,cap=StrokeCap.Round)
+   drawLine(Color.White.copy(alpha=pulse),right,far2,strokeWidth=2f,cap=StrokeCap.Round)
+  }
+  Row(Modifier.fillMaxWidth(),horizontalArrangement=Arrangement.SpaceBetween){
+   Text("🐘",fontSize=30.sp,modifier=Modifier.offset(x=(drift*28).dp))
+   Text("🐘",fontSize=35.sp,modifier=Modifier.offset(x=(-drift*24).dp))
+   Text("🐘",fontSize=27.sp,modifier=Modifier.offset(x=(drift*15).dp))
+  }
+  Text(if(name=="Levy")"EYE LASERS · ELEPHANTS FROM THE VOID" else "MITTENS' EYE LASERS · ELEPHANT AMBUSH",color=Color(0xFFFF6969),fontSize=9.sp,fontWeight=FontWeight.Black)
+ }
 }
