@@ -37,3 +37,16 @@ Open **Actions → Android APK → latest successful run → Artifacts** to get 
 ## Current limitations
 
 The Carlsen book only supplies a move when the exact position appears in the source games; otherwise Magnus uses Stockfish. The book is a move-frequency reference, not a trained neural model. The supplied Levy and Mittens secret-avatar images are bundled as WebP assets and shown after ten selections of the corresponding bot.
+
+
+## Player portrait credits
+
+Portraits are loaded from Wikimedia Commons. Please retain these credits and license links when redistributing the app:
+
+- Levy Rozman — "Levy Rozman portrait 2023.jpg", author Σ, CC BY-SA 4.0: https://commons.wikimedia.org/wiki/File:Levy_Rozman_portrait_2023.jpg
+- Magnus Carlsen — "Carlsen Magnus.jpg", photo by Paweł Suwarski, released to the public domain: https://commons.wikimedia.org/wiki/File:Carlsen_Magnus.jpg
+- Hikaru Nakamura — "H Nakamura.jpg", photo by Stefan64, GFDL / CC BY-SA: https://commons.wikimedia.org/wiki/File:H_Nakamura.jpg
+- Viswanathan Anand — "Vishy Anand.jpg", photo by Stefan64, GFDL / CC BY-SA 3.0: https://commons.wikimedia.org/wiki/File:Vishy_Anand.jpg
+- Alireza Firouzja — "AlirezaFirouzja23b.jpg", photo by Stefan64, GFDL / CC BY-SA: https://commons.wikimedia.org/wiki/File:AlirezaFirouzja23b.jpg
+
+Portraits require an internet connection. If a portrait cannot load, the app displays an initials fallback. Vitti Elian currently uses an initials fallback because a clearly attributable, reusable portrait was not verified.
