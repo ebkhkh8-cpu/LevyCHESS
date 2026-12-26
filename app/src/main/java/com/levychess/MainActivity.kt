@@ -83,9 +83,9 @@ private fun LevyChessApp() {
         status = "Game started against ${selected.name}"
     }
 
-    fun playBotMove() {
+    fun playBotMove(positionFen: String) {
         scope.launch {
-            val current = Board().apply { loadFromFen(fen) }
+            val current = Board().apply { loadFromFen(positionFen) }
             val moves = current.legalMoves()
             if (moves.isEmpty()) {
                 status = if (current.isMated) "Checkmate! You win." else "Game over — draw."
@@ -102,7 +102,7 @@ private fun LevyChessApp() {
                 else -> 10
             }
             val depth = if (selected.name == "LARPER") 5 else if (selected.name == "CHIP") 7 + (chipElo / 300f).toInt().coerceIn(0, 7) else 12
-            val uci = engine.bestMove(fen, skill, depth)
+            val uci = engine.bestMove(positionFen, skill, depth)
             val chosen = uci?.let { token -> moves.firstOrNull { move ->
                 val base = move.from.toString().lowercase() + move.to.toString().lowercase()
                 val promo = when (move.promotion) {
@@ -264,7 +264,7 @@ private fun LevyChessApp() {
                                                                         fen = next.fen
                                                                         picked = null
                                                                         status = if (next.isKingAttacked) "Check!" else "Your move played."
-                                                                        if (!next.isMated && !next.isStaleMate && !next.isDraw) playBotMove()
+                                                                        if (!next.isMated && !next.isStaleMate && !next.isDraw) playBotMove(next.fen)
                                                                     } else {
                                                                         picked = null
                                                                         status = "That move is not legal."
