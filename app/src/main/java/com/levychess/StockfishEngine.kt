@@ -60,13 +60,14 @@ class StockfishEngine(private val context: Context) {
             send("uci")
             if (waitFor("uciok") == null) return@withContext null
             send("setoption name Threads value 2")
-            send("setoption name Hash value 96")
+            send("setoption name Hash value 128")
+            send("setoption name UCI_LimitStrength value false")
             send("setoption name Skill Level value ${skill.coerceIn(0, 20)}")
             send("isready")
             if (waitFor("readyok") == null) return@withContext null
             send("position fen $fen")
-            send("go depth ${depth.coerceIn(4, 18)}")
-            val result = waitFor("bestmove", 30000) ?: return@withContext null
+            send("go depth ${depth.coerceIn(8, 24)}")
+            val result = waitFor("bestmove", 60000) ?: return@withContext null
             result.split(' ').getOrNull(1)?.takeIf { it.matches(Regex("[a-h][1-8][a-h][1-8][qrbn]?")) }
         } catch (_: Exception) {
             null
