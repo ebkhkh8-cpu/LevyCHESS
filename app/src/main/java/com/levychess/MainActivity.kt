@@ -69,16 +69,15 @@ class MainActivity:ComponentActivity(){
  val board=remember(fen){Board().apply{loadFromFen(fen)}}
  val legalMoves=remember(fen){board.legalMoves()}
  val gameOver=board.isMated||board.isStaleMate||board.isDraw
- fun startGame(){fen=Board().fen;picked=null;lastMoveLabel="";status="Game started";opponentLine=if(mode==GameMode.LOCAL)"Two players · pass the phone after each move." else selectedBot.intro;screen=Screen.GAME}
+ fun startGame(nextMode:GameMode=mode){mode=nextMode;fen=Board().fen;picked=null;lastMoveLabel="";status="Game started";opponentLine=if(nextMode==GameMode.LOCAL)"Two players · pass the phone after each move." else selectedBot.intro;screen=Screen.GAME}
  fun uci(m:com.github.bhlangonijr.chesslib.move.Move):String{
   val p=when(m.promotion){Piece.WHITE_QUEEN,Piece.BLACK_QUEEN->"q";Piece.WHITE_ROOK,Piece.BLACK_ROOK->"r";Piece.WHITE_BISHOP,Piece.BLACK_BISHOP->"b";Piece.WHITE_KNIGHT,Piece.BLACK_KNIGHT->"n";else->""}
   return m.from.toString().lowercase()+m.to.toString().lowercase()+p
  }
  fun play(move:com.github.bhlangonijr.chesslib.move.Move){
   val old=Board().apply{loadFromFen(fen)}
-  val moving=old.getPiece(move.from)
-  val capture=old.getPiece(move.to)!=Piece.NONE||(old.enPassantTarget!=Square.NONE&&moving.toString().contains("PAWN"))
-  val san=runCatching{old.getSan(move)}.getOrDefault(uci(move))
+  val capture=old.getPiece(move.to)!=Piece.NONE
+  val san=uci(move)
   val promotion=move.promotion!=Piece.NONE
   val next=Board().apply{loadFromFen(fen)}
   if(!next.doMove(move,true))return
@@ -102,7 +101,7 @@ class MainActivity:ComponentActivity(){
    val fresh=Board().apply{loadFromFen(fen)}
    val reply=best?.let{token->fresh.legalMoves().firstOrNull{uci(it)==token}}?:fresh.legalMoves().firstOrNull()
    if(reply!=null){
-    val botSan=runCatching{fresh.getSan(reply)}.getOrDefault(uci(reply))
+    val botSan=uci(reply)
     val botNext=Board().apply{loadFromFen(fresh.fen)};botNext.doMove(reply,true);fen=botNext.fen
     status=selectedBot.name+" played "+botSan
     opponentLine=when{botNext.isMated->"Checkmate.";botNext.isKingAttacked->"Check! Your king is under attack.";else->listOf("Your move.","Let's see your plan.","What will you play next?").random()}
@@ -114,8 +113,8 @@ class MainActivity:ComponentActivity(){
   Surface(Modifier.fillMaxSize(),color=appBg){
    when(screen){
     Screen.HOME->HomeScreen({screen=Screen.MODE},{screen=Screen.MODS})
-    Screen.MODE->ModeScreen({mode=GameMode.BOT;screen=Screen.BOTS},{mode=GameMode.LOCAL;startGame()},{screen=Screen.HOME})
-    Screen.BOTS->BotSelectScreen(selectedBot,chipElo,{chipElo=it},{selectedBot=it},{startGame()},{screen=Screen.MODE})
+    Screen.MODE->ModeScreen({mode=GameMode.BOT;screen=Screen.BOTS},{startGame(GameMode.LOCAL)},{screen=Screen.HOME})
+    Screen.BOTS->BotSelectScreen(selectedBot,chipElo,{chipElo=it},{selectedBot=it},{startGame(GameMode.BOT)},{screen=Screen.MODE})
     Screen.GAME->GameScreen(board,legalMoves,picked,{picked=it},{play(it)},selectedBot,mode,whiteBottom,{whiteBottom=!whiteBottom},status,opponentLine,lastMoveLabel,pieceSet,gameOver,{screen=if(mode==GameMode.BOT)Screen.BOTS else Screen.MODE},{startGame()},showChat,{showChat=!showChat})
     Screen.MODS->ModsScreen({pieceSet=it},{custom->customSkill=custom.skill;fen=custom.fen;mode=GameMode.BOT;screen=Screen.GAME;opponentLine="Custom mode loaded."},{screen=Screen.HOME})
    }
