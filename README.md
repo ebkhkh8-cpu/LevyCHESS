@@ -23,8 +23,10 @@ Open **Actions → Android APK → latest successful run → Artifacts** to get 
 
 - Legal moves, check, checkmate, stalemate, castling, en passant, and promotion via Chesslib.
 - Board themes, legal-move hints, board flip, sound preference, and Chaos Challenge setting.
+- Mod Workshop: create and save custom Unicode/emoji piece skins, enable or disable them, and import/export piece-set JSON through the clipboard.
+- Custom game modes: save multiple named starting positions using FEN and choose the opponent skill level; saved modes can be loaded again.
 - Levy and Mittens secret avatar counters.
-- External third-party mod package loading is not enabled in this prototype.
+- The current mod system supports visual piece skins and saved FEN-based starting-position modes. It does not yet support new piece movement algorithms, arbitrary executable plugins, or image-file piece packs.
 
 ## Third-party components and data
 
