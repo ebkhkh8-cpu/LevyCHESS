@@ -34,4 +34,4 @@ Open **Actions → Android APK → latest successful run → Artifacts** to get 
 
 ## Current limitations
 
-The Carlsen book only supplies a move when the exact position appears in the source games; otherwise Magnus uses Stockfish. The book is a move-frequency reference, not a trained neural model. The supplied secret-avatar references have not yet been imported as image files; the current UI uses placeholder artwork.
+The Carlsen book only supplies a move when the exact position appears in the source games; otherwise Magnus uses Stockfish. The book is a move-frequency reference, not a trained neural model. The supplied Levy and Mittens secret-avatar images are bundled as WebP assets and shown after ten selections of the corresponding bot.
