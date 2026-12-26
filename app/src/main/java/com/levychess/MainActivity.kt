@@ -102,7 +102,8 @@ private fun LevyChessApp() {
                 else -> 10
             }
             val depth = if (selected.name == "LARPER") 5 else if (selected.name == "CHIP") 7 + (chipElo / 300f).toInt().coerceIn(0, 7) else 12
-            val uci = engine.bestMove(positionFen, skill, depth)
+            val carlsenBookMove = if (selected.name == "Magnus") MagnusBook.moveFor(context, positionFen) else null
+            val uci = carlsenBookMove ?: engine.bestMove(positionFen, skill, depth)
             val chosen = uci?.let { token -> moves.firstOrNull { move ->
                 val base = move.from.toString().lowercase() + move.to.toString().lowercase()
                 val promo = when (move.promotion) {
@@ -117,7 +118,7 @@ private fun LevyChessApp() {
             current.doMove(chosen, true)
             fen = current.fen
             picked = null
-            status = if (uci != null) selected.name + " · Stockfish played " + chosen else selected.name + " · fallback move (engine unavailable)"
+            status = when { carlsenBookMove != null -> "Magnus · Carlsen game-book move " + chosen; uci != null -> selected.name + " · Stockfish played " + chosen; else -> selected.name + " · fallback move (engine unavailable)" }
         }
     }
     MaterialTheme(colorScheme = darkColorScheme(
