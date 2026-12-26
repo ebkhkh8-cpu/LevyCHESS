@@ -34,6 +34,8 @@ private val bots=listOf(
  Bot("Levy","GothamChess · commentator","≈ 1800","https://commons.wikimedia.org/wiki/Special:FilePath/Levy_Rozman_portrait_2023.jpg?width=320","Welcome! Show me what you've got. I'll comment on interesting moments.","Dynamic, tactical, educational"),
  Bot("Magnus","World champion · positional genius","≈ 2850","https://commons.wikimedia.org/wiki/Special:FilePath/Carlsen_Magnus.jpg?width=320","Let's play. I'll look for long-term advantages and inaccuracies.","Positional, endgame technique"),
  Bot("Hikaru","Grandmaster · speed chess","≈ 2750","https://commons.wikimedia.org/wiki/Special:FilePath/H_Nakamura.jpg?width=320","Ready? Watch out for tactics — I'll spot them quickly.","Fast, tactical, aggressive"),
+ Bot("Viswanathan Anand","Former world champion","≈ 2750","https://commons.wikimedia.org/wiki/Special:FilePath/Vishy_Anand.jpg?width=320","Let's play a precise game. I enjoy clear calculation.","Universal, fast calculation"),
+ Bot("Alireza Firouzja","Elite grandmaster","≈ 2750","https://commons.wikimedia.org/wiki/Special:FilePath/AlirezaFirouzja23b.jpg?width=320","Let's make this an ambitious game.","Dynamic, creative, attacking"),
  Bot("Vitti Elian","Chess creator","Community",null,"Hey! Let's have a good game.","Community profile"),
  Bot("LARPER","Practice bot · beginner","≈ 400",null,"I am still learning. This should be a relaxed game.","Intentionally weak"),
  Bot("Mittens","Cat challenge","∞",null,"Mrrp. The board belongs to me.","Chaotic challenge"),
