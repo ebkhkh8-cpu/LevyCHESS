@@ -68,6 +68,7 @@ private fun LevyChessApp() {
     var soundEffects by remember { mutableStateOf(true) }
     var highlightMoves by remember { mutableStateOf(true) }
     var flipBoard by remember { mutableStateOf(false) }
+    var pieceSet by remember { mutableStateOf(ModStore.loadSet(context)) }
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val engine = remember { StockfishEngine(context) }
@@ -219,7 +220,17 @@ private fun LevyChessApp() {
                                     Text("Flip board", Modifier.weight(1f))
                                     Switch(checked = flipBoard, onCheckedChange = { flipBoard = it })
                                 }
-                                Text("Built-in mods: board themes, legal-move hints and board orientation. Third-party plugin loading is not enabled yet.", color = Color.LightGray, fontSize = 10.sp)
+                                ModStudio(
+                                    onPieceSetChanged = { pieceSet = it },
+                                    onStartMode = { mode ->
+                                        chipElo = (100f + mode.skill * 145f).coerceIn(100f, 3000f)
+                                        fen = mode.fen
+                                        picked = null
+                                        gameStarted = true
+                                        status = "Custom mode: " + mode.name
+                                    }
+                                )
+                                Text("Custom modes use standard chess movement with a custom starting position.", color = Color.LightGray, fontSize = 10.sp)
                             }
                         }
                     }
@@ -244,7 +255,7 @@ private fun LevyChessApp() {
                                                 val squareName = "${'a' + col}${row + 1}"
                                                 val square = Square.valueOf(squareName.uppercase())
                                                 val piece = board.getPiece(square)
-                                                val pieceText = if (piece == Piece.NONE) "" else piece.fanSymbol
+                                                val pieceText = if (piece == Piece.NONE) "" else if (pieceSet.enabled) pieceSet.symbol(piece) else piece.fanSymbol
                                                 val isSelected = picked == squareName
                                                 val isTarget = highlightMoves && picked != null && legalMoves.any { it.from.toString().lowercase() == picked && it.to.toString().lowercase() == squareName }
                                                 Box(
