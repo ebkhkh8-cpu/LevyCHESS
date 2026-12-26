@@ -10,6 +10,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
+import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -60,6 +62,11 @@ private fun LevyChessApp() {
     var status by remember { mutableStateOf("Choose an opponent") }
     var themeIndex by remember { mutableIntStateOf(0) }
     var soundEffects by remember { mutableStateOf(true) }
+    var highlightMoves by remember { mutableStateOf(true) }
+    var flipBoard by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val engine = remember { StockfishEngine(context) }
     val dark = Color(0xFF15171C)
     val panel = Color(0xFF242832)
     val lime = Color(0xFFB8F36B)
@@ -77,44 +84,42 @@ private fun LevyChessApp() {
     }
 
     fun playBotMove() {
-        val current = Board().apply { loadFromFen(fen) }
-        val moves = current.legalMoves()
-        if (moves.isEmpty()) {
-            status = when {
-                current.isMated -> "Checkmate! You win."
-                current.isStaleMate -> "Draw by stalemate."
-                else -> "Game over — draw."
+        scope.launch {
+            val current = Board().apply { loadFromFen(fen) }
+            val moves = current.legalMoves()
+            if (moves.isEmpty()) {
+                status = if (current.isMated) "Checkmate! You win." else "Game over — draw."
+                return@launch
             }
-            return
-        }
-        // Personality profiles influence move preference; this is a lightweight demo bot, not a grandmaster-strength engine.
-        val ranked = moves.sortedByDescending { move ->
-            val target = current.getPiece(move.to)
-            val capture = if (target == Piece.NONE) 0 else pieceValue(target)
-            val promotion = if (move.promotion != Piece.NONE) 8 else 0
-            val style = when (selected.name) {
-                "Magnus" -> if (capture > 0) capture + 2 else 1
-                "Hikaru" -> capture * 3 + promotion
-                "Levy" -> capture * 2 + promotion
-                "LARPER" -> -capture + (move.to.ordinal % 3)
-                "CHIP" -> capture * (chipElo / 500f).toInt().coerceAtLeast(1) + promotion
-                else -> capture + promotion
+            val skill = when (selected.name) {
+                "Magnus" -> 18
+                "Hikaru" -> 20
+                "Levy" -> 11
+                "LARPER" -> 1
+                "Vitti Elian" -> 8
+                "Mittens" -> 20
+                "CHIP" -> ((chipElo - 100f) / 145f).toInt().coerceIn(0, 20)
+                else -> 10
             }
-            style + (0..3).random()
-        }
-        val chosen = if (selected.name == "LARPER" && ranked.size > 2) ranked.last() else ranked.first()
-        current.doMove(chosen, true)
-        fen = current.fen
-        picked = null
-        status = when {
-            current.isMated -> "${selected.name} wins by checkmate."
-            current.isKingAttacked -> "${selected.name} gives check!"
-            current.isStaleMate -> "Draw by stalemate."
-            current.isDraw -> "Draw."
-            else -> "${selected.name} played ${chosen}"
+            val depth = if (selected.name == "LARPER") 5 else if (selected.name == "CHIP") 7 + (chipElo / 300f).toInt().coerceIn(0, 7) else 12
+            val uci = engine.bestMove(fen, skill, depth)
+            val chosen = uci?.let { token -> moves.firstOrNull { move ->
+                val base = move.from.toString().lowercase() + move.to.toString().lowercase()
+                val promo = when (move.promotion) {
+                    Piece.WHITE_QUEEN, Piece.BLACK_QUEEN -> "q"
+                    Piece.WHITE_ROOK, Piece.BLACK_ROOK -> "r"
+                    Piece.WHITE_BISHOP, Piece.BLACK_BISHOP -> "b"
+                    Piece.WHITE_KNIGHT, Piece.BLACK_KNIGHT -> "n"
+                    else -> ""
+                }
+                token == base + promo
+            } } ?: moves.random()
+            current.doMove(chosen, true)
+            fen = current.fen
+            picked = null
+            status = if (uci != null) selected.name + " · Stockfish played " + chosen else selected.name + " · fallback move (engine unavailable)"
         }
     }
-
     MaterialTheme(colorScheme = darkColorScheme(
         background = dark, surface = panel, primary = lime,
         onBackground = Color(0xFFF4F4F4), onSurface = Color(0xFFF4F4F4)
@@ -204,7 +209,15 @@ private fun LevyChessApp() {
                                     Text("Sound effects", Modifier.weight(1f))
                                     Switch(checked = soundEffects, onCheckedChange = { soundEffects = it })
                                 }
-                                Text("External mod-package loading is not implemented yet; these built-in themes are selectable now.", color = Color.LightGray, fontSize = 10.sp)
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text("Legal-move hints", Modifier.weight(1f))
+                                    Switch(checked = highlightMoves, onCheckedChange = { highlightMoves = it })
+                                }
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Text("Flip board", Modifier.weight(1f))
+                                    Switch(checked = flipBoard, onCheckedChange = { flipBoard = it })
+                                }
+                                Text("Built-in mods: board themes, legal-move hints and board orientation. Third-party plugin loading is not enabled yet.", color = Color.LightGray, fontSize = 10.sp)
                             }
                         }
                     }
@@ -221,15 +234,17 @@ private fun LevyChessApp() {
                                 Text(status, color = lime, fontSize = 12.sp)
                                 Text(if (board.isKingAttacked) "CHECK" else if (isGameOver) "GAME OVER" else "WHITE TO MOVE".takeIf { board.sideToMove.toString() == "WHITE" } ?: "BLACK TO MOVE", fontWeight = FontWeight.Bold)
                                 Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                    for (row in 7 downTo 0) {
+                                    for (displayRow in 0..7) {
+                                        val row = if (flipBoard) displayRow else 7 - displayRow
                                         Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                                            for (col in 0..7) {
+                                            for (displayCol in 0..7) {
+                                                val col = if (flipBoard) 7 - displayCol else displayCol
                                                 val squareName = "${'a' + col}${row + 1}"
                                                 val square = Square.valueOf(squareName.uppercase())
                                                 val piece = board.getPiece(square)
                                                 val pieceText = if (piece == Piece.NONE) "" else piece.fanSymbol
                                                 val isSelected = picked == squareName
-                                                val isTarget = picked != null && legalMoves.any { it.from.toString().lowercase() == picked && it.to.toString().lowercase() == squareName }
+                                                val isTarget = highlightMoves && picked != null && legalMoves.any { it.from.toString().lowercase() == picked && it.to.toString().lowercase() == squareName }
                                                 Box(
                                                     Modifier.weight(1f).aspectRatio(1f)
                                                         .background(when { isSelected -> lime; isTarget -> Color(0xFFB5C98B); (row + col) % 2 == 0 -> theme.light; else -> theme.dark })
@@ -277,7 +292,7 @@ private fun LevyChessApp() {
                         }
                     }
                 }
-                item { Text("Bot personalities are prototypes, not official replicas or verified grandmaster-strength engines.", color = Color.Gray, fontSize = 10.sp) }
+                item { Text("Stockfish 19 powers the opponent when its official Android binary is bundled. Player profiles are not trained copies of the named players.", color = Color.Gray, fontSize = 10.sp) }
             }
         }
     }
