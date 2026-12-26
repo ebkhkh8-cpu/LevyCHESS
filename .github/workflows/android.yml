@@ -44,6 +44,24 @@ jobs:
           test -s app/src/main/assets/engine/stockfish
           echo "Bundled Stockfish executable and NNUE networks:"
           ls -lh app/src/main/assets/engine
+      - name: Build Magnus book from the Carlsen PGN collection
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install --disable-pip-version-check python-chess
+          curl -fL --retry 3 https://www.pgnmentor.com/players/Carlsen.zip -o /tmp/carlsen.zip
+          mkdir -p /tmp/carlsen-pgn
+          unzip -o -q /tmp/carlsen.zip -d /tmp/carlsen-pgn
+          PGN="$(find /tmp/carlsen-pgn -type f -iname '*.pgn' -print -quit)"
+          if [ -z "$PGN" ]; then
+            echo "Carlsen PGN not found in downloaded archive"
+            find /tmp/carlsen-pgn -maxdepth 3 -type f
+            exit 1
+          fi
+          python scripts/build_magnus_book.py "$PGN" app/src/main/assets/magnus_book.tsv.gz
+      - name: Include Stockfish GPL source notice
+        run: |
+          curl -fL --retry 3 https://raw.githubusercontent.com/official-stockfish/Stockfish/sf_19/Copying.txt -o app/src/main/assets/engine/Stockfish-GPL-License.txt
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
       - name: Upload APK
