@@ -35,7 +35,7 @@ jobs:
             -o /tmp/stockfish-android.tar.gz
           mkdir -p /tmp/stockfish-release
           tar -xzf /tmp/stockfish-android.tar.gz -C /tmp/stockfish-release
-          ENGINE="$(find /tmp/stockfish-release -type f -name 'stockfish-android-armv8' -print -quit)"
+          ENGINE="$(find /tmp/stockfish-release -type f -name 'stockfish*' ! -name '*.nnue' ! -name '*.txt' -print -quit)"
           if [ -z "$ENGINE" ]; then
             echo "Stockfish Android ARM64 executable not found in official archive"
             find /tmp/stockfish-release -maxdepth 3 -type f
