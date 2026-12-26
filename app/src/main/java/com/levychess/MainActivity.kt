@@ -67,10 +67,10 @@ private fun LevyChessApp() {
     var themeIndex by remember { mutableIntStateOf(0) }
     var soundEffects by remember { mutableStateOf(true) }
     var highlightMoves by remember { mutableStateOf(true) }
+    val context = LocalContext.current
     var flipBoard by remember { mutableStateOf(false) }
     var pieceSet by remember { mutableStateOf(ModStore.loadSet(context)) }
     var customSkill by remember { mutableIntStateOf(-1) }
-    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val engine = remember { StockfishEngine(context) }
     val dark = Color(0xFF15171C)
