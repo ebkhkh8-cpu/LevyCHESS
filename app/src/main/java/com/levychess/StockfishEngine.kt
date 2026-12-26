@@ -13,9 +13,14 @@ import java.util.concurrent.TimeUnit
 class StockfishEngine(private val context: Context) {
     suspend fun bestMove(fen: String, skill: Int, depth: Int): String? = withContext(Dispatchers.IO) {
         val engineDir = File(context.filesDir, "stockfish")
-        if (!engineDir.exists()) {
+        if (!File(engineDir, "stockfish").exists()) {
+            engineDir.deleteRecursively()
             engineDir.mkdirs()
-            copyAssetTree("engine", engineDir)
+            try {
+                copyAssetTree("engine", engineDir)
+            } catch (_: Exception) {
+                return@withContext null
+            }
         }
         val executable = File(engineDir, "stockfish")
         if (!executable.exists()) return@withContext null
