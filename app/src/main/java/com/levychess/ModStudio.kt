@@ -3,8 +3,6 @@ package com.levychess
 import android.content.Context
 import android.widget.Toast
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -81,7 +79,7 @@ fun ModStudio(onPieceSetChanged: (PieceSet) -> Unit, onStartMode: (CustomMode) -
     var active by remember { mutableStateOf(pieceSet.enabled) }
     val savedMode = remember { ModStore.loadMode(context) }
 
-    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("MOD WORKSHOP", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium)
         Text("Create and save a visual piece mod. Use emoji or Unicode symbols.", style = MaterialTheme.typography.bodySmall)
         OutlinedTextField(setName, { setName = it }, label = { Text("Piece set name") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
