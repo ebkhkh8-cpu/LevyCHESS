@@ -45,8 +45,21 @@ data class CustomMode(val name: String, val fen: String, val skill: Int)
 object ModStore {
     private const val PREFS = "levychess_user_content"
     fun saveSet(context: Context, set: PieceSet) {
-        context.getSharedPreferences(PREFS, 0).edit().putString("piece_set", set.toJson()).apply()
+        val prefs = context.getSharedPreferences(PREFS, 0)
+        val sets = loadSets(context).filterNot { it.name.equals(set.name, true) }.toMutableList()
+        sets.add(set)
+        val array = org.json.JSONArray()
+        sets.forEach { array.put(JSONObject(it.toJson())) }
+        prefs.edit().putString("piece_sets", array.toString()).putString("piece_set", set.toJson()).apply()
     }
+    fun loadSets(context: Context): List<PieceSet> = runCatching {
+        val prefs = context.getSharedPreferences(PREFS, 0)
+        val raw = prefs.getString("piece_sets", null)
+            ?: prefs.getString("piece_set", null)?.let { "[$it]" }
+            ?: return emptyList()
+        val array = org.json.JSONArray(raw)
+        (0 until array.length()).map { PieceSet.fromJson(array.getJSONObject(it)) }
+    }.getOrDefault(emptyList())
     fun loadSet(context: Context): PieceSet = runCatching {
         PieceSet.fromJson(JSONObject(context.getSharedPreferences(PREFS, 0).getString("piece_set", "{}")))
     }.getOrDefault(PieceSet())
@@ -75,6 +88,7 @@ object ModStore {
 fun ModStudio(onPieceSetChanged: (PieceSet) -> Unit, onStartMode: (CustomMode) -> Unit) {
     val context = LocalContext.current
     var pieceSet by remember { mutableStateOf(ModStore.loadSet(context)) }
+    var savedSets by remember { mutableStateOf(ModStore.loadSets(context)) }
     var setName by remember { mutableStateOf(pieceSet.name) }
     var king by remember { mutableStateOf(pieceSet.king) }
     var queen by remember { mutableStateOf(pieceSet.queen) }
@@ -108,9 +122,22 @@ fun ModStudio(onPieceSetChanged: (PieceSet) -> Unit, onStartMode: (CustomMode) -
                 rook.ifBlank { "♜" }, bishop.ifBlank { "♝" }, knight.ifBlank { "♞" }, pawn.ifBlank { "♟" }, active)
             pieceSet = next
             ModStore.saveSet(context, next)
+            savedSets = ModStore.loadSets(context)
             onPieceSetChanged(next)
             Toast.makeText(context, "Piece mod saved", Toast.LENGTH_SHORT).show()
         }, modifier = Modifier.fillMaxWidth()) { Text("SAVE & APPLY PIECE MOD") }
+
+        savedSets.forEach { saved ->
+            OutlinedButton(onClick = {
+                pieceSet = saved
+                setName = saved.name
+                king = saved.king; queen = saved.queen; rook = saved.rook
+                bishop = saved.bishop; knight = saved.knight; pawn = saved.pawn
+                active = saved.enabled
+                ModStore.saveSet(context, saved)
+                onPieceSetChanged(saved)
+            }, modifier = Modifier.fillMaxWidth()) { Text("APPLY PIECE MOD: " + saved.name) }
+        }
 
         HorizontalDivider()
         Text("CUSTOM GAME MODE", color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.titleMedium)
@@ -157,6 +184,7 @@ fun ModStudio(onPieceSetChanged: (PieceSet) -> Unit, onStartMode: (CustomMode) -
                 bishop = imported.bishop; knight = imported.knight; pawn = imported.pawn
                 active = true
                 ModStore.saveSet(context, imported)
+                savedSets = ModStore.loadSets(context)
                 onPieceSetChanged(imported)
                 Toast.makeText(context, "Mod imported and applied", Toast.LENGTH_SHORT).show()
             }.onFailure {
